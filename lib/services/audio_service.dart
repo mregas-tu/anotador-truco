@@ -14,12 +14,25 @@ class AudioService {
   final AudioPlayer _clearPlayer = AudioPlayer();
   final AudioPlayer _buenasPlayer = AudioPlayer();
 
+  // El efecto dura 330 ms y en modo rápido sale una carta cada 115 ms.
+  final _cardPlayers =
+      List.generate(3, (_) => AudioPlayer()..positionUpdater = null);
+  int _nextCardPlayer = 0;
+
   bool _loaded = false;
 
   Future<void> _setup(AudioPlayer player, String asset) async {
     await player.setPlayerMode(PlayerMode.lowLatency);
     await player.setReleaseMode(ReleaseMode.stop);
     await player.setSource(AssetSource(asset));
+  }
+
+  Future<void> _prepareCards() async {
+    // Android SoundPool reuses the first player's soundId for this asset.
+    // Wait for it to be assigned before another player requests the same URL.
+    for (final player in _cardPlayers) {
+      await _setup(player, 'sounds/card_deal.wav');
+    }
   }
 
   Future<void> preload() async {
@@ -31,6 +44,7 @@ class AudioService {
       _setup(_beanPackPlayer, 'sounds/bean_pack.wav'),
       _setup(_clearPlayer, 'sounds/clear.wav'),
       _setup(_buenasPlayer, 'sounds/buenas.wav'),
+      _prepareCards(),
     ]);
     _loaded = true;
   }
@@ -54,7 +68,16 @@ class AudioService {
 
   Future<void> playBuenas() => _safePlay(_buenasPlayer);
 
+  Future<void> playCard() {
+    final player = _cardPlayers[_nextCardPlayer];
+    _nextCardPlayer = (_nextCardPlayer + 1) % _cardPlayers.length;
+    return _safePlay(player);
+  }
+
   void dispose() {
+    for (final player in _cardPlayers) {
+      player.dispose();
+    }
     _stickPlayer.dispose();
     _beanPlayer.dispose();
     _packPlayer.dispose();

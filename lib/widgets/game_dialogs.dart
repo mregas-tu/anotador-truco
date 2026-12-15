@@ -8,6 +8,7 @@ import '../services/ad_service.dart';
 import '../theme/app_theme.dart';
 import '../services/analytics_service.dart';
 import 'truco_buttons.dart';
+import 'new_match_dialog.dart';
 import 'truco_dialog.dart';
 import 'fernet_glass_widget.dart';
 import '../services/persistence_service.dart';
@@ -117,6 +118,18 @@ abstract class GameDialogs {
                   fontSize: 16,
                   onPressed: () {
                     scoreProvider.triggerReset();
+                    AnalyticsService.logNewGameStarted();
+                    Navigator.pop(context);
+                  },
+                ),
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  text: 'CONFIGURAR NUEVA PARTIDA',
+                  width: double.infinity,
+                  onPressed: () async {
+                    final names = await NewMatchDialog.open(context);
+                    if (!context.mounted || names == null) return;
+                    scoreProvider.triggerReset(names: names);
                     AnalyticsService.logNewGameStarted();
                     Navigator.pop(context);
                   },

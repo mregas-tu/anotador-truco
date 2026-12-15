@@ -15,6 +15,7 @@ enum MatchPanel {
 }
 
 class MatchSummary extends StatelessWidget {
+  final TrucoTheme theme;
   final bool forSharing;
   final MatchPanel panel;
   final MatchRecord record;
@@ -23,6 +24,7 @@ class MatchSummary extends StatelessWidget {
   const MatchSummary(
       {super.key,
       this.forSharing = false,
+      this.theme = TrucoTheme.navyTheme,
       required this.record,
       required this.panel,
       required this.text,
@@ -40,11 +42,8 @@ class MatchSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lightBackground = text.computeLuminance() < .4;
-    final blue =
-        lightBackground ? const Color(0xff175eb5) : const Color(0xff76baff);
-    final green =
-        lightBackground ? const Color(0xff117343) : const Color(0xff65db99);
+    final usColor = theme.malas;
+    final themColor = theme.buenas;
     final usWon = record.winner == 'nosotros';
     final label =
         TextStyle(fontFamily: AppFonts.oswald, color: muted, fontSize: 13);
@@ -76,14 +75,14 @@ class MatchSummary extends StatelessWidget {
         Semantics(
             label: 'Ganó ${record.winnerName}',
             child: Row(children: [
-              team(record.nosotrosName, record.nosotrosScore, blue, usWon),
+              team(record.nosotrosName, record.nosotrosScore, usColor, usWon),
               Text('VS', style: label),
-              team(record.ellosName, record.ellosScore, green, !usWon),
+              team(record.ellosName, record.ellosScore, themColor, !usWon),
             ])),
         Divider(height: 28, color: muted.withValues(alpha: .25))
       ],
       if (panel == MatchPanel.stats)
-        ..._stats(label, blue, green)
+        ..._stats(label, usColor, themColor)
       else if (record.events.isNotEmpty) ...[
         if (!forSharing) ...[
           Text('Evolución de la partida',
@@ -92,7 +91,7 @@ class MatchSummary extends StatelessWidget {
         ],
         CustomPaint(
             size: const Size(double.infinity, 150),
-            painter: _ScoreChart(record, blue, green, muted)),
+            painter: _ScoreChart(record, usColor, themColor, muted)),
         Padding(
             padding: const EdgeInsets.only(left: 26),
             child: Row(
@@ -106,13 +105,13 @@ class MatchSummary extends StatelessWidget {
     ]);
   }
 
-  List<Widget> _stats(TextStyle label, Color blue, Color green) {
+  List<Widget> _stats(TextStyle label, Color usColor, Color themColor) {
     final stats = MatchStatistics(record);
     final names = [record.nosotrosName, record.ellosName];
     final scores = [record.nosotrosScore, record.ellosScore];
     final value = label.copyWith(color: text, fontSize: forSharing ? 14 : 15);
     final pct = stats.percentages;
-    final colors = [blue, muted, green];
+    final colors = [usColor, muted, themColor];
     String rate(int i) => stats.duration.inMilliseconds <= 0
         ? '—'
         : (scores[i] * 60000 / stats.duration.inMilliseconds)
@@ -239,7 +238,8 @@ class MatchSummary extends StatelessWidget {
                 flex: 3,
                 child: Column(children: [
                   Text(names[i],
-                      style: value.copyWith(color: i == 0 ? blue : green),
+                      style:
+                          value.copyWith(color: i == 0 ? usColor : themColor),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                   Text('${scores[i]}',
@@ -247,6 +247,10 @@ class MatchSummary extends StatelessWidget {
                           fontFamily: AppFonts.caminito, fontSize: 22))
                 ]))
         ]),
+        Divider(
+            height: forSharing ? 8 : 12,
+            thickness: 1,
+            color: muted.withValues(alpha: .42)),
         if (forSharing)
           ...rows
         else
@@ -262,8 +266,8 @@ class MatchSummary extends StatelessWidget {
 
 class _ScoreChart extends CustomPainter {
   final MatchRecord record;
-  final Color blue, green, muted;
-  _ScoreChart(this.record, this.blue, this.green, this.muted);
+  final Color usColor, themColor, muted;
+  _ScoreChart(this.record, this.usColor, this.themColor, this.muted);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -306,14 +310,14 @@ class _ScoreChart extends CustomPainter {
       canvas.drawPath(path, paint..style = PaintingStyle.stroke);
     }
 
-    line(blue, (e) => e.nosotrosTotal);
-    line(green, (e) => e.ellosTotal);
+    line(usColor, (e) => e.nosotrosTotal);
+    line(themColor, (e) => e.ellosTotal);
   }
 
   @override
   bool shouldRepaint(_ScoreChart old) =>
       old.record != record ||
-      old.blue != blue ||
-      old.green != green ||
+      old.usColor != usColor ||
+      old.themColor != themColor ||
       old.muted != muted;
 }

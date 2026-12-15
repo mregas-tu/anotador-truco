@@ -680,7 +680,8 @@ class ScoreProvider with ChangeNotifier {
     _pushAnalyticsContext();
   }
 
-  Future<void> triggerReset({bool keepNames = true}) async {
+  Future<void> triggerReset(
+      {bool keepNames = true, ({String nosotros, String ellos})? names}) async {
     _isResetting = true;
     if (!_isMuted) audioService.playClear();
     notifyListeners();
@@ -689,7 +690,10 @@ class ScoreProvider with ChangeNotifier {
     _nosotros = 0;
     _ellos = 0;
     _winner = null;
-    if (!keepNames) {
+    if (names != null) {
+      _nosotrosName = names.nosotros;
+      _ellosName = names.ellos;
+    } else if (!keepNames) {
       _nosotrosName = "NOSOTROS";
       _ellosName = "ELLOS";
     }
@@ -706,7 +710,11 @@ class ScoreProvider with ChangeNotifier {
     _isLiveHosting = false;
     _isResetting = false;
     notifyListeners();
-    PersistenceService.clearGameState();
+    await PersistenceService.clearGameState();
+    if (names != null) {
+      _saveCurrentState();
+      _pushAnalyticsContext();
+    }
   }
 
   Future<void> triggerFlyOut(String team, Offset targetOffset) async {

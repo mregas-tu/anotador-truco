@@ -281,6 +281,7 @@ class _MatchHistoryContentState extends State<MatchHistoryContent> {
           ),
           child: _panel != MatchPanel.result
               ? MatchSummary(
+                  theme: context.watch<ScoreProvider>().appTheme,
                   panel: _panel,
                   record: record,
                   text: colors.text,

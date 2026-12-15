@@ -110,6 +110,7 @@ flutter:
     - assets/sounds/bean_pack.wav
     - assets/sounds/clear.wav
     - assets/sounds/buenas.wav
+    - assets/sounds/card_deal.wav
     - assets/images/share_icon.svg
     - assets/images/undo_icon.svg
     - assets/images/plate.svg

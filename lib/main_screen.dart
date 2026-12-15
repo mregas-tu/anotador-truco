@@ -18,6 +18,7 @@ import 'widgets/truco_buttons.dart';
 import 'widgets/settings_dialog.dart';
 import 'widgets/tutorial_overlay.dart';
 import 'widgets/game_dialogs.dart';
+import 'widgets/new_match_dialog.dart';
 import 'widgets/main_screen_widgets.dart';
 import 'widgets/theme_background.dart';
 import 'providers/premium_provider.dart';
@@ -600,42 +601,42 @@ class _MainScreenState extends State<MainScreen>
 
   void _showResetConfirmationDialog(
       BuildContext context, ScoreProvider scoreProvider) {
+    void reset(BuildContext dialog, [TeamNames? names]) {
+      AdService.maybeShowInterstitialOnNewGame(
+        nosotros: scoreProvider.nosotros,
+        ellos: scoreProvider.ellos,
+        isPremium: dialog.read<PremiumProvider>().isPremium,
+        source: 'new_game',
+      );
+      scoreProvider.triggerReset(names: names);
+      AnalyticsService.logNewGameStarted();
+      Navigator.pop(dialog);
+    }
+
     showDialog(
       context: context,
-      builder: (context) => TrucoDialog(
+      builder: (dialog) => TrucoDialog(
         title: "¿COMENZAR DE NUEVO?",
         contentText: "Se perderán todos los puntos de la partida actual.",
         actions: [
-          Row(
-            children: [
-              Expanded(
-                child: SecondaryButton(
-                  text: "CANCELAR",
-                  toUpperCase: true,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: PrimaryButton(
-                  text: "COMENZAR",
-                  onPressed: () {
-                    final premiumProvider =
-                        Provider.of<PremiumProvider>(context, listen: false);
-                    AdService.maybeShowInterstitialOnNewGame(
-                      nosotros: scoreProvider.nosotros,
-                      ellos: scoreProvider.ellos,
-                      isPremium: premiumProvider.isPremium,
-                      source: 'new_game',
-                    );
-                    scoreProvider.triggerReset();
-                    AnalyticsService.logNewGameStarted();
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-            ],
-          ),
+          PrimaryButton(
+              text: "REINICIO RÁPIDO",
+              width: double.infinity,
+              onPressed: () => reset(dialog)),
+          const SizedBox(height: 12),
+          SecondaryButton(
+              text: "CONFIGURAR NUEVA PARTIDA",
+              width: double.infinity,
+              onPressed: () async {
+                final names = await NewMatchDialog.open(dialog);
+                if (dialog.mounted && names != null) reset(dialog, names);
+              }),
+          TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text("CANCELAR",
+                  style: TextStyle(
+                      fontFamily: AppFonts.oswald,
+                      color: scoreProvider.appTheme.cream))),
         ],
       ),
     );
