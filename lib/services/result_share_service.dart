@@ -2,6 +2,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import '../widgets/match_summary.dart';
+import '../theme/app_theme.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
@@ -43,15 +46,21 @@ class ResultShareService {
     'Así se gana una partida',
   ];
 
-  static Future<void> shareRecord(MatchRecord record) async {
+  static Future<void> sharePanel(MatchRecord record, MatchPanel panel) async {
+    final bytes = await renderPanel(record, panel);
+    await _shareImage(
+        bytes,
+        switch (panel) {
+          MatchPanel.result => 'resultado',
+          MatchPanel.chart => 'grafico',
+          MatchPanel.stats => 'estadisticas',
+        });
+  }
+
+  static Future<Uint8List> renderPanel(MatchRecord record, MatchPanel panel) {
+    const theme = TrucoTheme.navyTheme;
     final dateLabel = _formatDate(record.finishedAt);
-    await _share(
-      winnerName: record.winnerName,
-      nosotrosName: record.nosotrosName,
-      ellosName: record.ellosName,
-      nosotrosResult: record.formattedScore(record.nosotrosScore),
-      ellosResult: record.formattedScore(record.ellosScore),
-      tagline: _taglineFor(
+    final tagline = _taglineFor(
         winnerScore: record.winner == 'nosotros'
             ? record.nosotrosScore
             : record.ellosScore,
@@ -59,11 +68,47 @@ class ResultShareService {
             ? record.ellosScore
             : record.nosotrosScore,
         targetScore: record.targetScore,
-        hasBuenas: record.hasBuenas,
-      ),
+        hasBuenas: record.hasBuenas);
+    if (panel == MatchPanel.result) {
+      return _capture(VictoryShareCard(
+          winnerName: record.winnerName,
+          nosotrosName: record.nosotrosName,
+          ellosName: record.ellosName,
+          nosotrosResult: record.formattedScore(record.nosotrosScore),
+          ellosResult: record.formattedScore(record.ellosScore),
+          tagline: tagline,
+          dateLabel: dateLabel));
+    }
+    return _capture(TrucoShareFrame(
+      subtitle: panel == MatchPanel.chart
+          ? 'EVOLUCIÓN DE LA PARTIDA'
+          : 'ESTADÍSTICAS',
       dateLabel: dateLabel,
-    );
+      tagline: tagline,
+      child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+              width: 294,
+              child: MatchSummary(
+                  forSharing: true,
+                  record: record,
+                  panel: panel,
+                  text: theme.cream,
+                  muted: theme.cream.withValues(alpha: .72),
+                  accent: theme.accentColor))),
+    ));
   }
+
+  static Future<Uint8List> _capture(Widget card) {
+    return ScreenshotController().captureFromWidget(
+        Directionality(textDirection: TextDirection.ltr, child: card),
+        targetSize: TrucoShareFrame.size,
+        pixelRatio: 3,
+        delay: const Duration(milliseconds: 150));
+  }
+
+  static Future<void> shareRecord(MatchRecord record) =>
+      sharePanel(record, MatchPanel.result);
 
   static Future<void> shareCurrent({
     required String winnerName,
@@ -112,8 +157,7 @@ class ResultShareService {
     required String tagline,
     String? dateLabel,
   }) async {
-    final controller = ScreenshotController();
-    final Uint8List imageBytes = await controller.captureFromWidget(
+    final imageBytes = await _capture(
       VictoryShareCard(
         winnerName: winnerName,
         nosotrosName: nosotrosName,
@@ -123,10 +167,13 @@ class ResultShareService {
         tagline: tagline,
         dateLabel: dateLabel,
       ),
-      delay: const Duration(milliseconds: 100),
     );
+    await _shareImage(imageBytes, 'resultado');
+  }
+
+  static Future<void> _shareImage(Uint8List imageBytes, String name) async {
     final directory = await getTemporaryDirectory();
-    final path = '${directory.path}/resultado_truco.png';
+    final path = '${directory.path}/${name}_truco.png';
     await File(path).writeAsBytes(imageBytes);
     await Share.shareXFiles(
       [XFile(path)],

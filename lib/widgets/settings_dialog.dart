@@ -123,7 +123,6 @@ class _SettingsDialogContentState extends State<SettingsDialogContent> {
   void _goBack() {
     if (_historyBackAction != null) {
       _historyBackAction!();
-      _historyBackAction = null;
       return;
     }
     if (_paneStack.length == 1) return;

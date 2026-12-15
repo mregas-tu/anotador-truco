@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../models/match_record.dart';
 import '../providers/score_provider.dart';
+import '../providers/premium_provider.dart';
 import '../services/analytics_service.dart';
 import '../services/persistence_service.dart';
 import '../services/result_share_service.dart';
 import '../theme/app_theme.dart';
+import 'match_summary.dart';
 import 'truco_buttons.dart';
 
 class MatchHistoryContent extends StatefulWidget {
@@ -21,6 +23,14 @@ class MatchHistoryContent extends StatefulWidget {
 class _MatchHistoryContentState extends State<MatchHistoryContent> {
   late Future<List<MatchRecord>> _history;
   MatchRecord? _selected;
+  MatchPanel _panel = MatchPanel.result;
+
+  void _selectPanel(MatchPanel panel) {
+    setState(() => _panel = panel);
+    widget.onBackActionChanged?.call(panel == MatchPanel.result
+        ? _showList
+        : () => _selectPanel(MatchPanel.result));
+  }
 
   @override
   void initState() {
@@ -221,88 +231,150 @@ class _MatchHistoryContentState extends State<MatchHistoryContent> {
 
   Widget _buildDetail(BuildContext context, MatchRecord record) {
     final colors = _HistoryColors.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 500),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_dateLabel(record.finishedAt),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontFamily: AppFonts.oswald,
-                    fontSize: 12,
-                    color: colors.muted)),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: colors.border),
-              ),
-              child: Column(
-                children: [
-                  Icon(Icons.emoji_events, size: 28, color: colors.accent),
-                  const SizedBox(height: 5),
-                  Text('GANÓ ${record.winnerName.toUpperCase()}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: AppFonts.oswald,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 22,
-                          color: colors.accent)),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _detailTeam(
-                          record.ellosName,
-                          record.formattedScore(record.ellosScore),
-                          record.winner == 'ellos',
-                          colors,
+    final panels = [
+      MatchPanel.result,
+      if (record.events.isNotEmpty) MatchPanel.chart,
+      MatchPanel.stats
+    ];
+    double drag = 0;
+    final detail = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          for (final panel in panels)
+            Expanded(
+                child: Semantics(
+                    selected: panel == _panel,
+                    button: true,
+                    child: InkWell(
+                        onTap: () => _selectPanel(panel),
+                        child: Container(
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                              border: Border(
+                                  bottom: BorderSide(
+                                      width: 2,
+                                      color: panel == _panel
+                                          ? colors.accent
+                                          : Colors.transparent))),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(panel.title,
+                                  style: TextStyle(
+                                      fontFamily: AppFonts.oswald,
+                                      fontSize: 15,
+                                      color: panel == _panel
+                                          ? colors.accent
+                                          : colors.muted))),
+                        )))),
+        ]),
+        const SizedBox(height: 12),
+        Flexible(
+            child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: colors.border),
+          ),
+          child: _panel != MatchPanel.result
+              ? MatchSummary(
+                  panel: _panel,
+                  record: record,
+                  text: colors.text,
+                  muted: colors.muted,
+                  accent: colors.accent)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.emoji_events, size: 28, color: colors.accent),
+                    const SizedBox(height: 5),
+                    Text('GANÓ ${record.winnerName.toUpperCase()}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontFamily: AppFonts.oswald,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 22,
+                            color: colors.accent)),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _detailTeam(
+                            record.ellosName,
+                            record.formattedScore(record.ellosScore),
+                            record.winner == 'ellos',
+                            colors,
+                          ),
                         ),
-                      ),
-                      Container(width: 1, height: 54, color: colors.border),
-                      Expanded(
-                        child: _detailTeam(
-                          record.nosotrosName,
-                          record.formattedScore(record.nosotrosScore),
-                          record.winner == 'nosotros',
-                          colors,
+                        Container(width: 1, height: 54, color: colors.border),
+                        Expanded(
+                          child: _detailTeam(
+                            record.nosotrosName,
+                            record.formattedScore(record.nosotrosScore),
+                            record.winner == 'nosotros',
+                            colors,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            PrimaryButton(
-              text: 'COMPARTIR RESULTADO',
-              width: double.infinity,
-              iconAsset: 'assets/images/share_icon.svg',
-              onPressed: () {
-                AnalyticsService.logMatchHistoryResultShared(
-                  daysSinceMatch: _daysSince(record),
-                  targetScore: record.targetScore,
-                  hasBuenas: record.hasBuenas,
-                );
-                ResultShareService.shareRecord(record);
-              },
-            ),
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: () => _confirmDelete(context, record),
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              label: const Text('ELIMINAR PARTIDA',
-                  style: TextStyle(
-                      fontFamily: AppFonts.oswald, color: Colors.redAccent)),
-            ),
-          ],
+                      ],
+                    ),
+                  ],
+                ),
+        )),
+        const SizedBox(height: 16),
+        PrimaryButton(
+          text: 'COMPARTIR ${_panel.title.toUpperCase()}',
+          width: double.infinity,
+          iconAsset: 'assets/images/share_icon.svg',
+          onPressed: () {
+            if (_panel != MatchPanel.result) {
+              ResultShareService.sharePanel(record, _panel);
+              return;
+            }
+            AnalyticsService.logMatchHistoryResultShared(
+              daysSinceMatch: _daysSince(record),
+              targetScore: record.targetScore,
+              hasBuenas: record.hasBuenas,
+            );
+            ResultShareService.shareRecord(record);
+          },
         ),
-      ),
+        if (_panel == MatchPanel.result) ...[
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () => _confirmDelete(context, record),
+            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+            label: const Text('ELIMINAR PARTIDA',
+                style: TextStyle(
+                    fontFamily: AppFonts.oswald, color: Colors.redAccent)),
+          ),
+        ],
+      ],
     );
+    final stats = _panel == MatchPanel.stats;
+    // Allow for the settings header, dialog margins, padding and banner.
+    final media = MediaQuery.of(context);
+    final banner = context.watch<PremiumProvider>().isPremium ? 0.0 : 100.0;
+    final available = media.size.height - media.padding.vertical - banner - 180;
+    return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => drag = 0,
+        onHorizontalDragUpdate: (details) => drag += details.delta.dx,
+        onHorizontalDragEnd: (details) {
+          if (drag.abs() < 36 &&
+              details.velocity.pixelsPerSecond.dx.abs() < 400) {
+            return;
+          }
+          final next = panels.indexOf(_panel) + (drag < 0 ? 1 : -1);
+          if (next >= 0 && next < panels.length) _selectPanel(panels[next]);
+        },
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: stats ? available.clamp(330.0, 500.0) : 500),
+          child: stats ? detail : SingleChildScrollView(child: detail),
+        ));
   }
 
   Widget _detailTeam(

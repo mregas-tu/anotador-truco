@@ -27,11 +27,126 @@ class VictoryShareCard extends StatelessWidget {
     final winnerIsNosotros =
         winnerName.toUpperCase() == nosotrosName.toUpperCase();
 
+    return TrucoShareFrame(
+      subtitle: 'PARTIDA FINALIZADA',
+      tagline: tagline,
+      dateLabel: dateLabel,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.emoji_events,
+            size: 40,
+            color: theme.accentColor,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'GANÓ',
+            style: TextStyle(
+              fontFamily: AppFonts.oswald,
+              fontSize: 13,
+              color: theme.cream.withValues(alpha: 0.55),
+            ),
+          ),
+          const SizedBox(height: 2),
+          SizedBox(
+            width: double.infinity,
+            height: 38,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                winnerName.toUpperCase(),
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: AppFonts.oswald,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: theme.cream,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 110,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _TeamResult(
+                    key: const ValueKey('ellos-result'),
+                    name: ellosName,
+                    result: ellosResult,
+                    highlighted: !winnerIsNosotros,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 1,
+                        height: 24,
+                        color: theme.cream.withValues(alpha: 0.12),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Text(
+                          'VS',
+                          style: TextStyle(
+                            fontFamily: AppFonts.oswald,
+                            fontSize: 10,
+                            color: theme.cream.withValues(alpha: 0.32),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: theme.cream.withValues(alpha: 0.12),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: _TeamResult(
+                    key: const ValueKey('nosotros-result'),
+                    name: nosotrosName,
+                    result: nosotrosResult,
+                    highlighted: winnerIsNosotros,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class TrucoShareFrame extends StatelessWidget {
+  static const size = Size(400, 550);
+  static const watermark = AssetImage('assets/images/markwatter.png');
+  final String subtitle, tagline;
+  final String? dateLabel;
+  final Widget child;
+  const TrucoShareFrame(
+      {super.key,
+      required this.subtitle,
+      required this.tagline,
+      required this.dateLabel,
+      required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    const theme = TrucoTheme.navyTheme;
     return MediaQuery(
       data: const MediaQueryData(textScaler: TextScaler.noScaling),
       child: Container(
-        width: 400,
-        height: 550,
+        width: size.width,
+        height: size.height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: theme.navy,
@@ -45,8 +160,8 @@ class VictoryShareCard extends StatelessWidget {
                   padding: const EdgeInsets.all(52),
                   child: Opacity(
                     opacity: 0.10,
-                    child: Image.asset(
-                      'assets/images/markwatter.png',
+                    child: const Image(
+                      image: watermark,
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -71,7 +186,7 @@ class VictoryShareCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'PARTIDA FINALIZADA',
+                    subtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppFonts.oswald,
@@ -91,102 +206,7 @@ class VictoryShareCard extends StatelessWidget {
                           color: theme.cream.withValues(alpha: 0.1),
                         ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.emoji_events,
-                            size: 40,
-                            color: theme.accentColor,
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'GANÓ',
-                            style: TextStyle(
-                              fontFamily: AppFonts.oswald,
-                              fontSize: 13,
-                              color: theme.cream.withValues(alpha: 0.55),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 38,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                winnerName.toUpperCase(),
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: AppFonts.oswald,
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.cream,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: 110,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _TeamResult(
-                                    key: const ValueKey('ellos-result'),
-                                    name: ellosName,
-                                    result: ellosResult,
-                                    highlighted: !winnerIsNosotros,
-                                  ),
-                                ),
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 9),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 1,
-                                        height: 24,
-                                        color:
-                                            theme.cream.withValues(alpha: 0.12),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            vertical: 9),
-                                        child: Text(
-                                          'VS',
-                                          style: TextStyle(
-                                            fontFamily: AppFonts.oswald,
-                                            fontSize: 10,
-                                            color: theme.cream
-                                                .withValues(alpha: 0.32),
-                                          ),
-                                        ),
-                                      ),
-                                      Container(
-                                        width: 1,
-                                        height: 34,
-                                        color:
-                                            theme.cream.withValues(alpha: 0.12),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _TeamResult(
-                                    key: const ValueKey('nosotros-result'),
-                                    name: nosotrosName,
-                                    result: nosotrosResult,
-                                    highlighted: winnerIsNosotros,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                      child: child,
                     ),
                   ),
                   const SizedBox(height: 18),
