@@ -634,9 +634,10 @@ class _VasoDialogState extends State<_VasoDialog> {
     final int newBar = _adsInBar + 1;
     final bool barCompleted = newBar >= _adsPerBar;
     final int newAdsInBar = barCompleted ? 0 : newBar;
-    final int newVasosFilled = _vasosFilled + 1;
 
     final premiumNow = Provider.of<PremiumProvider>(context, listen: false);
+
+    final newVasosFilled = await premiumNow.recordFilledGlass();
 
     // Analytics
     AnalyticsService.logVasoFilled(
@@ -647,11 +648,12 @@ class _VasoDialogState extends State<_VasoDialog> {
 
     // Persistencia
     await PersistenceService.setVasoAdsWatched(newAdsInBar);
-    await PersistenceService.setVasoBrindados(newVasosFilled);
     await PersistenceService.setVasoLastAdAt(now);
 
-    // Premium temporal si llenó la barra
-    if (barCompleted && !premiumNow.isPremium) {
+    // Desbloqueo temporal de diseños antes de los 50 vasos.
+    if (barCompleted &&
+        !premiumNow.isPremium &&
+        !premiumNow.hasPermanentDesigns) {
       await premiumNow.extendGlobalTempUnlock(_premiumDuration);
       AnalyticsService.logVasoTempPremiumUnlocked(
         vasosFilledTotal: newVasosFilled,
@@ -701,18 +703,21 @@ class _VasoDialogState extends State<_VasoDialog> {
     final scoreProvider = Provider.of<ScoreProvider>(context);
     final premiumProvider = Provider.of<PremiumProvider>(context);
     final bool isPremium = premiumProvider.isPremium;
-    final bool hasGlobalTemp = premiumProvider.hasGlobalTempUnlock;
+    final bool hasGlobalTemp =
+        !isPremium && premiumProvider.hasGlobalTempUnlock;
     final String? tempRemaining =
         premiumProvider.getGlobalTempUnlockRemaining();
     final bool inCooldown = _remaining > Duration.zero;
 
+    final permanent = premiumProvider.hasPermanentDesigns;
+    const goal = PremiumProvider.permanentDesignGoal;
     final String description = isPremium
-        ? "¿Te gusta la app? Llená vasos viendo publicidades y ayudame a mantenerla ❤️"
-        : hasGlobalTemp
-            ? "Diseños desbloqueados ✨ Llená más vasos si te gusta la app y querés ayudar a mantenerla ❤️"
-            : "Mirá videos para llenar el vaso. Cada 5 vasos desbloqueás todos los temas y diseños por 24hs.";
-
-    final Color iconColor = scoreProvider.appTheme.cream;
+        ? "Ya sos Premium. Cada video completado suma un vaso más a tu contador ❤️"
+        : permanent
+            ? "¡Ya tenés todos los diseños para siempre! Cada video completado suma un vaso más a tu contador."
+            : hasGlobalTemp
+                ? "Diseños desbloqueados ✨ Seguí llenando vasos para desbloquearlos para siempre al llegar a $goal. ❤️"
+                : "Cada $_adsPerBar vasos desbloqueás todos los temas y diseños por 24 horas. Al llegar a $goal, son tuyos para siempre.";
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -737,7 +742,7 @@ class _VasoDialogState extends State<_VasoDialog> {
           fillDuration: _fillAnim,
         ),
         const SizedBox(height: 14),
-        if (!isPremium && !hasGlobalTemp) ...[
+        if (!isPremium && !permanent) ...[
           _BarSegments(
             current: _adsInBar,
             total: _adsPerBar,
@@ -756,7 +761,7 @@ class _VasoDialogState extends State<_VasoDialog> {
         if (hasGlobalTemp) ...[
           const SizedBox(height: 8),
           Text(
-            "DISEÑOS DESBLOQUEADOS • ${tempRemaining ?? ''}",
+            "TIEMPO RESTANTE • ${tempRemaining ?? ''}",
             style: TextStyle(
               color: scoreProvider.appTheme.cream,
               fontFamily: AppFonts.oswald,
@@ -768,7 +773,7 @@ class _VasoDialogState extends State<_VasoDialog> {
         ],
         const SizedBox(height: 18),
         // Botón o cooldown (full-width)
-        if (inCooldown && !hasGlobalTemp)
+        if (inCooldown)
           Text(
             "Próximo video en ${_formatRemaining(_remaining)}",
             textAlign: TextAlign.center,
@@ -779,7 +784,7 @@ class _VasoDialogState extends State<_VasoDialog> {
               letterSpacing: 1,
             ),
           )
-        else if (!_animating && (!hasGlobalTemp || isPremium))
+        else if (!_animating)
           PrimaryButton(
             text: "VER UN VIDEO",
             width: double.infinity,
@@ -808,17 +813,6 @@ class _VasoDialogState extends State<_VasoDialog> {
               );
             },
           ),
-        if (!_animating && hasGlobalTemp && !isPremium)
-          Text(
-            "Contenido desbloqueado ✨",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: scoreProvider.appTheme.cream.withValues(alpha: 0.7),
-              fontFamily: AppFonts.oswald,
-              fontSize: 13,
-              letterSpacing: 0.5,
-            ),
-          ),
         const SizedBox(height: 14),
         // Contador lifetime centrado debajo del botón
         Row(
@@ -835,7 +829,9 @@ class _VasoDialogState extends State<_VasoDialog> {
             ),
             const SizedBox(width: 8),
             Text(
-              "Vasos brindados: $_vasosFilled",
+              isPremium || permanent
+                  ? "Vasos brindados: $_vasosFilled"
+                  : "Vasos brindados: $_vasosFilled / $goal",
               style: TextStyle(
                 color: scoreProvider.appTheme.cream,
                 fontFamily: AppFonts.oswald,

@@ -123,7 +123,7 @@ class TrucoDialog extends StatelessWidget {
           ),
 
           // Banner fijo al pie de la pantalla (pegado al borde con SafeArea)
-          if (showBanner)
+          if (showBanner && !isPremium)
             const Positioned(
               bottom: 0,
               left: 0,

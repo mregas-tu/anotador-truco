@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/billing_service.dart';
+import '../services/persistence_service.dart';
 import '../services/analytics_service.dart';
 
 class PremiumProvider with ChangeNotifier {
@@ -11,6 +12,26 @@ class PremiumProvider with ChangeNotifier {
   static const String _keyIsPremium = '33_de_mano_unlocked';
   static const String _keyTempUnlocks = 'temp_unlocks';
   static const String _keyGlobalTempUntil = 'global_temp_unlock_until';
+
+  static const permanentDesignGoal = 50;
+  int _filledGlasses = 0;
+  bool get hasPermanentDesigns => _filledGlasses >= permanentDesignGoal;
+
+  Future<int> recordFilledGlass() async {
+    final count = await PersistenceService.getVasoBrindados() + 1;
+    await PersistenceService.setVasoBrindados(count);
+    _filledGlasses = count;
+    if (count == permanentDesignGoal) {
+      notifyListeners();
+    }
+    return count;
+  }
+
+  bool _permanentDesign(String id) =>
+      hasPermanentDesigns &&
+      (id.startsWith('theme_') ||
+          id.startsWith('palette_') ||
+          id.startsWith('bean_palette_'));
 
   bool _isPremium = false;
   Map<String, DateTime> _tempUnlocks = {};
@@ -23,6 +44,7 @@ class PremiumProvider with ChangeNotifier {
   bool get isPremium => _debugForceNonPremium ? false : _isPremium;
 
   bool get hasGlobalTempUnlock {
+    if (hasPermanentDesigns) return false;
     final until = _globalTempUnlockUntil;
     return until != null && until.isAfter(DateTime.now());
   }
@@ -49,6 +71,7 @@ class PremiumProvider with ChangeNotifier {
 
   Future<void> _loadFromPrefs() async {
     _prefs = await SharedPreferences.getInstance();
+    _filledGlasses = _prefs?.getInt(PersistenceService.keyVasoBrindados) ?? 0;
     _isPremium = _prefs?.getBool(_keyIsPremium) ?? false;
 
     final String? tempUnlocksJson = _prefs?.getString(_keyTempUnlocks);
@@ -68,7 +91,7 @@ class PremiumProvider with ChangeNotifier {
     }
 
     final String? globalUntilStr = _prefs?.getString(_keyGlobalTempUntil);
-    if (globalUntilStr != null) {
+    if (globalUntilStr != null && !hasPermanentDesigns) {
       try {
         final DateTime dt = DateTime.parse(globalUntilStr);
         if (dt.isAfter(DateTime.now())) {
@@ -202,7 +225,7 @@ class PremiumProvider with ChangeNotifier {
   }
 
   bool isUnlocked(String id) {
-    if (isPremium) return true;
+    if (isPremium || _permanentDesign(id)) return true;
     if (hasGlobalTempUnlock) return true;
     if (_tempUnlocks.containsKey(id)) {
       if (_tempUnlocks[id]!.isAfter(DateTime.now())) return true;
@@ -211,7 +234,7 @@ class PremiumProvider with ChangeNotifier {
   }
 
   String? getRemainingTime(String id) {
-    if (isPremium) return null;
+    if (isPremium || _permanentDesign(id)) return null;
     if (_tempUnlocks.containsKey(id)) {
       final expiry = _tempUnlocks[id]!;
       final diff = expiry.difference(DateTime.now());
