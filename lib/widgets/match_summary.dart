@@ -42,8 +42,8 @@ class MatchSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final usColor = theme.malas;
-    final themColor = theme.buenas;
+    final usColor = theme.nosotrosColor;
+    final themColor = theme.ellosColor;
     final usWon = record.winner == 'nosotros';
     final label =
         TextStyle(fontFamily: AppFonts.oswald, color: muted, fontSize: 13);
@@ -84,14 +84,16 @@ class MatchSummary extends StatelessWidget {
       if (panel == MatchPanel.stats)
         ..._stats(label, usColor, themColor)
       else if (record.events.isNotEmpty) ...[
-        if (!forSharing) ...[
-          Text('Evolución de la partida',
-              style: label.copyWith(color: text, fontSize: 16)),
-          const SizedBox(height: 14)
-        ],
-        CustomPaint(
-            size: const Size(double.infinity, 150),
-            painter: _ScoreChart(record, usColor, themColor, muted)),
+        if (forSharing)
+          CustomPaint(
+              size: const Size(double.infinity, 150),
+              painter: _ScoreChart(record, usColor, themColor, muted))
+        else
+          Flexible(
+              child: _InteractiveChart(
+                  key: ObjectKey(record),
+                  summary: this,
+                  style: label.copyWith(color: text, fontSize: 16))),
         Padding(
             padding: const EdgeInsets.only(left: 26),
             child: Row(
@@ -264,16 +266,88 @@ class MatchSummary extends StatelessWidget {
   }
 }
 
+class _InteractiveChart extends StatefulWidget {
+  final MatchSummary summary;
+  final TextStyle style;
+  const _InteractiveChart(
+      {super.key, required this.summary, required this.style});
+
+  @override
+  State<_InteractiveChart> createState() => _InteractiveChartState();
+}
+
+class _InteractiveChartState extends State<_InteractiveChart> {
+  int? selected;
+
+  String get heading {
+    final index = selected;
+    if (index == null) return 'Evolución de la partida';
+    if (index == 0) return 'Inicio · 0 – 0';
+    final record = widget.summary.record;
+    final event = record.events[index - 1];
+    final elapsed = event.timestamp.difference(record.startedAt);
+    final seconds = elapsed.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final time =
+        elapsed.isNegative ? 'Marcador' : '${elapsed.inMinutes}:$seconds';
+    return '$time · ${event.nosotrosTotal} – ${event.ellosTotal}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.summary;
+    final record = summary.record;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(heading, style: widget.style),
+      const SizedBox(height: 14),
+      Flexible(
+          child: SizedBox(
+              height: 150,
+              child: LayoutBuilder(builder: (context, constraints) {
+                final size = constraints.biggest;
+                final plot = _ScoreChart.plotRect(size);
+                void select(double x, {bool toggle = false}) {
+                  if (plot.width <= 0) return;
+                  final fraction =
+                      ((x - plot.left) / plot.width).clamp(0.0, 1.0);
+                  final index = (fraction * record.events.length).round();
+                  final next = toggle && index == selected ? null : index;
+                  if (next != selected) setState(() => selected = next);
+                }
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) =>
+                      select(details.localPosition.dx, toggle: true),
+                  onHorizontalDragStart: (details) =>
+                      select(details.localPosition.dx),
+                  onHorizontalDragUpdate: (details) =>
+                      select(details.localPosition.dx),
+                  child: CustomPaint(
+                      size: size,
+                      painter: _ScoreChart(record, summary.theme.nosotrosColor,
+                          summary.theme.ellosColor, summary.muted, selected)),
+                );
+              }))),
+    ]);
+  }
+}
+
 class _ScoreChart extends CustomPainter {
   final MatchRecord record;
   final Color usColor, themColor, muted;
-  _ScoreChart(this.record, this.usColor, this.themColor, this.muted);
+  final int? selected;
+  _ScoreChart(this.record, this.usColor, this.themColor, this.muted,
+      [this.selected]);
+
+  static Rect plotRect(Size size) =>
+      Rect.fromLTRB(26, 8, size.width - 5, size.height - 8);
 
   @override
   void paint(Canvas canvas, Size size) {
     final events = record.events;
     final step = math.max(1, (record.targetScore / 5).ceil());
-    final plot = Rect.fromLTRB(26, 8, size.width - 5, size.height - 8);
+    final plot = plotRect(size);
+    if (plot.isEmpty) return;
     double y(int score) => plot.bottom - plot.height * score / (5 * step);
     final grid = Paint()..color = muted.withValues(alpha: .24);
     for (int i = 0; i <= 5; i++) {
@@ -312,10 +386,23 @@ class _ScoreChart extends CustomPainter {
 
     line(usColor, (e) => e.nosotrosTotal);
     line(themColor, (e) => e.ellosTotal);
+    final index = selected;
+    if (index != null) {
+      final x = plot.left + plot.width * index / events.length;
+      final event = index == 0 ? null : events[index - 1];
+      final marker = Paint()..color = muted;
+      canvas.drawLine(Offset(x, plot.top), Offset(x, plot.bottom), marker);
+      final us = event?.nosotrosTotal ?? 0;
+      final them = event?.ellosTotal ?? 0;
+      canvas.drawCircle(Offset(x, y(us)), 5, marker..color = usColor);
+      canvas.drawCircle(
+          Offset(x, y(them)), us == them ? 3 : 5, marker..color = themColor);
+    }
   }
 
   @override
   bool shouldRepaint(_ScoreChart old) =>
+      old.selected != selected ||
       old.record != record ||
       old.usColor != usColor ||
       old.themColor != themColor ||

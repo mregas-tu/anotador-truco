@@ -93,22 +93,35 @@ void main() {
     }
 
     await tap('Abrir');
-    expect(find.text('Nosotros'), findsOneWidget);
-    expect(find.text('Ellos'), findsOneWidget);
-    await tap('Cancelar');
+    expect(
+        tester
+            .widgetList<TextField>(find.byType(TextField))
+            .map((field) => field.controller!.text),
+        ['Nosotros', 'Ellos']);
+    expect(find.byIcon(Icons.edit_outlined), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
     expect(result, isNull);
     expect(score.ellosName, 'ANTERIOR');
     await tap('Abrir');
-    await tester.enterText(find.byType(TextField).first, ' los pibes ');
+    await tap('COMENZAR PARTIDA');
+    expect(result, (nosotros: 'NOSOTROS', ellos: 'ELLOS'));
+    await tap('Abrir');
+    final firstField = find.byType(TextField).first;
+    await tester.tap(firstField);
+    await tester.pump();
+    expect(tester.widget<TextField>(firstField).controller!.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 8));
+    await tester.enterText(firstField, ' los pibes ');
     await tap('Tirar reyes');
-    expect(find.text('IR AL REPARTO'), findsNothing);
+    expect(find.text('TIRAR REYES'), findsNothing);
     await tap('4 jugadores');
-    await tap('IR AL REPARTO');
+    await tap('TIRAR REYES');
     expect(find.text('4'), findsOneWidget);
     expect(find.text('5'), findsNothing);
     await tap('Volver');
     await tap('6 jugadores');
-    await tap('IR AL REPARTO');
+    await tap('TIRAR REYES');
     expect(find.text('6'), findsOneWidget);
     final context = tester.element(find.byType(KingsTable));
     await tester.runAsync(() async {

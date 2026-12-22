@@ -14,6 +14,10 @@ class TrucoTheme {
   final Color navyAccent;
   final Color buenas;
   final Color malas;
+
+  // Team identity stays the same when the score crosses into buenas.
+  Color get nosotrosColor => cream;
+  Color get ellosColor => accentColor;
   final Color centerCircleColor;
   final double highlightOpacity;
 

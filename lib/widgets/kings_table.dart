@@ -35,8 +35,6 @@ class _KingsTableState extends State<KingsTable>
 
   bool fast = false;
   bool busy = false;
-  static const gold = Color(0xffffd478);
-  static const sky = Color(0xff93d4ff);
   static const back = 'assets/images/cards/dorso.png';
 
   @override
@@ -91,11 +89,17 @@ class _KingsTableState extends State<KingsTable>
               ]),
           child: Image.asset(path, fit: BoxFit.fill, gaplessPlayback: true)));
 
-  Widget table(double width) {
+  Widget table(double width, TrucoTheme theme) {
     final w = math.min(58.0, width * .185);
     final h = w * 1.52;
     final height = h * 3 + 54;
     final center = Offset(width / 2, height / 2);
+    // Some themes use the same color for both secondary backgrounds.
+    final (light, dark) = switch (theme) {
+      TrucoTheme.argentinaTheme => (theme.navyLight, theme.navyAccent),
+      TrucoTheme.soccerTheme => (theme.navyLight, theme.navy),
+      _ => (theme.primaryBackgroundButton, theme.navy),
+    };
     final positions = [
       Offset(width * .32, h / 2 + 5),
       if (game.players == 6) Offset(w / 2 + 6, height / 2),
@@ -114,12 +118,14 @@ class _KingsTableState extends State<KingsTable>
               child: DecoratedBox(
                   decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(width * .35),
-                      gradient: const RadialGradient(
-                          radius: .85,
-                          colors: [Color(0xff226355), Color(0xff103732)]),
-                      border: Border.all(color: Colors.white24, width: 2)))),
+                      gradient:
+                          RadialGradient(radius: .85, colors: [light, dark]),
+                      border: Border.all(
+                          color: theme.dialogBorderColor ??
+                              theme.cream.withValues(alpha: .24),
+                          width: 2)))),
           for (var i = 0; i < positions.length; i++)
-            at(positions[i], seat(i, w)),
+            at(positions[i], seat(i, w, theme)),
           if (!game.finished) ...[
             at(
                 center,
@@ -153,20 +159,21 @@ class _KingsTableState extends State<KingsTable>
                                         w)))));
                   }),
           ] else
-            const Center(
-                child: Icon(Icons.groups_rounded, size: 44, color: gold)),
+            Center(
+                child:
+                    Icon(Icons.groups_rounded, size: 44, color: theme.cream)),
         ]));
   }
 
-  Widget seat(int i, double w) {
+  Widget seat(int i, double w, TrucoTheme theme) {
     final king = game.hasKing(i);
     final color = king
-        ? gold
-        : game.finished
-            ? sky
-            : game.next == i
-                ? Colors.white
-                : Colors.white38;
+        ? theme.accentColor
+        : !game.finished && game.next == i
+            ? theme.cream
+            : theme.cream.withValues(alpha: .38);
+    final badge = king ? theme.accentColor : theme.navy;
+    final ink = badge.computeLuminance() > .18 ? Colors.black : theme.white;
     return SizedBox(
         width: w,
         height: w * 1.52,
@@ -186,24 +193,21 @@ class _KingsTableState extends State<KingsTable>
               left: -6,
               child: CircleAvatar(
                   radius: 11,
-                  backgroundColor:
-                      king || game.finished ? color : const Color(0xff12312d),
+                  backgroundColor: badge,
                   child: Text('${i + 1}',
                       style: TextStyle(
                           fontFamily: AppFonts.oswald,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: king || game.finished
-                              ? Colors.black
-                              : Colors.white)))),
+                          color: ink)))),
           if (king)
-            const Positioned(
+            Positioned(
                 bottom: 0,
                 right: 0,
                 child: CircleAvatar(
                     radius: 10,
-                    backgroundColor: gold,
-                    child: Icon(Icons.check, size: 15, color: Colors.black))),
+                    backgroundColor: theme.accentColor,
+                    child: Icon(Icons.check, size: 15, color: ink))),
         ]));
   }
 
@@ -213,7 +217,8 @@ class _KingsTableState extends State<KingsTable>
     final style = TextStyle(
         fontFamily: AppFonts.oswald, color: theme.cream, fontSize: 15);
     Widget result(String name, bool kings) => Row(children: [
-          Icon(Icons.circle, size: 10, color: kings ? gold : sky),
+          Icon(Icons.circle,
+              size: 10, color: kings ? theme.accentColor : theme.cream),
           const SizedBox(width: 6),
           Expanded(
               child: Text(name,
@@ -229,7 +234,8 @@ class _KingsTableState extends State<KingsTable>
           style: style,
           textAlign: TextAlign.center),
       const SizedBox(height: 14),
-      LayoutBuilder(builder: (_, box) => table(math.min(350, box.maxWidth))),
+      LayoutBuilder(
+          builder: (_, box) => table(math.min(350, box.maxWidth), theme)),
       const SizedBox(height: 14),
       if (game.finished) ...[
         result(widget.firstName, true),
@@ -244,8 +250,11 @@ class _KingsTableState extends State<KingsTable>
             style: style),
         const SizedBox(height: 10),
         if (fast)
-          const SizedBox(
-              height: 40, child: Center(child: LinearProgressIndicator()))
+          SizedBox(
+              height: 40,
+              child: Center(
+                  child: LinearProgressIndicator(
+                      color: theme.accentColor, backgroundColor: theme.cream)))
         else
           PrimaryButton(
               text: 'Repartir rápido',

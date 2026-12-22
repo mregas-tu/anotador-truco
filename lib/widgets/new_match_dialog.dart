@@ -52,26 +52,48 @@ class _NewMatchDialogState extends State<NewMatchDialog> {
     final theme = context.watch<ScoreProvider>().appTheme;
     final label = TextStyle(
         fontFamily: AppFonts.oswald, color: theme.cream, fontSize: 16);
-    Widget field(String title, TextEditingController controller) => TextField(
-        controller: controller,
-        maxLength: 20,
-        textCapitalization: TextCapitalization.characters,
-        textInputAction:
-            controller == us ? TextInputAction.next : TextInputAction.done,
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        style: label.copyWith(fontSize: 19),
-        decoration: InputDecoration(
-            labelText: title,
-            labelStyle:
-                label.copyWith(color: theme.cream.withValues(alpha: .75)),
-            counterText: '',
-            enabledBorder: OutlineInputBorder(
-                borderSide:
-                    BorderSide(color: theme.cream.withValues(alpha: .28)),
-                borderRadius: BorderRadius.circular(10)),
-            focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: theme.cream),
-                borderRadius: BorderRadius.circular(10))));
+    final border = theme.cream.withValues(alpha: .42);
+    Widget field(String title, TextEditingController controller) => Expanded(
+        child: Semantics(
+            label: title,
+            child: TextField(
+              controller: controller,
+              maxLength: 20,
+              textAlign: TextAlign.center,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: controller == us
+                  ? TextInputAction.next
+                  : TextInputAction.done,
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onTap: () {
+                if (controller.text == title) {
+                  controller.selection = TextSelection(
+                      baseOffset: 0, extentOffset: controller.text.length);
+                }
+              },
+              cursorColor: theme.cream,
+              style: label.copyWith(fontSize: 18),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: title,
+                hintStyle:
+                    label.copyWith(color: theme.cream.withValues(alpha: .7)),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                suffixIcon:
+                    Icon(Icons.edit_outlined, size: 15, color: theme.cream),
+                suffixIconConstraints: const BoxConstraints(minWidth: 18),
+                enabledBorder:
+                    UnderlineInputBorder(borderSide: BorderSide(color: border)),
+                focusedBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: theme.cream, width: 2)),
+              ),
+            )));
+    void toggleKings(bool value) {
+      FocusScope.of(context).unfocus();
+      setState(() => kings = value);
+    }
+
     return PopScope<TeamNames>(
         canPop: !dealing,
         onPopInvokedWithResult: (popped, _) {
@@ -81,7 +103,7 @@ class _NewMatchDialogState extends State<NewMatchDialog> {
             marginVertical: 12,
             marginHorizontal: 16,
             showBanner: false,
-            title: dealing ? 'TIRAR REYES' : 'NUEVA PARTIDA',
+            title: dealing ? 'TIRAR REYES' : null,
             content: dealing
                 ? KingsTable(
                     players: players!,
@@ -93,45 +115,127 @@ class _NewMatchDialogState extends State<NewMatchDialog> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                        field('Equipo 1', us),
-                        const SizedBox(height: 16),
-                        field('Equipo 2', them),
-                        SwitchListTile.adaptive(
-                            activeTrackColor: theme.primaryBackgroundButton,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('Tirar reyes', style: label),
-                            value: kings,
-                            onChanged: (v) {
-                              FocusScope.of(context).unfocus();
-                              setState(() => kings = v);
-                            }),
-                        if (kings) ...[
-                          Row(children: [
-                            for (final n in [4, 6])
-                              Expanded(
-                                  child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 3),
-                                      child: ChoiceChip(
-                                          selected: players == n,
-                                          showCheckmark: false,
-                                          selectedColor:
-                                              theme.primaryBackgroundButton,
-                                          backgroundColor: theme.navyLight,
-                                          label: Text('$n jugadores',
-                                              style: label.copyWith(
-                                                  fontSize: 14,
-                                                  color: players == n
-                                                      ? theme.primaryTextButton
-                                                      : theme.cream)),
-                                          onSelected: (_) =>
-                                              setState(() => players = n)))),
-                          ]),
-                        ],
+                        Stack(alignment: Alignment.center, children: [
+                          Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 40),
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('NUEVA PARTIDA',
+                                      style: label.copyWith(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold)))),
+                          Align(
+                              alignment: Alignment.centerRight,
+                              child: IconButton(
+                                  tooltip: 'Cerrar',
+                                  onPressed: () => Navigator.pop(context),
+                                  icon: Icon(Icons.close, color: theme.cream))),
+                        ]),
                         const SizedBox(height: 14),
+                        Row(children: [
+                          field('Nosotros', us),
+                          Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text('VS',
+                                  style: label.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14))),
+                          field('Ellos', them),
+                        ]),
+                        Divider(
+                            height: 44,
+                            color: theme.cream.withValues(alpha: .22)),
+                        MergeSemantics(
+                            child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => toggleKings(!kings),
+                                child: Row(children: [
+                                  const _KingCards(),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text('Tirar reyes',
+                                            style: label.copyWith(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold)),
+                                        Text('Sorteá quién juega con quién.',
+                                            style:
+                                                label.copyWith(fontSize: 13)),
+                                      ])),
+                                  Switch(
+                                      value: kings,
+                                      onChanged: toggleKings,
+                                      activeTrackColor:
+                                          theme.primaryBackgroundButton,
+                                      activeThumbColor: theme.primaryTextButton,
+                                      inactiveTrackColor:
+                                          theme.cream.withValues(alpha: .14),
+                                      inactiveThumbColor: theme.cream,
+                                      trackOutlineColor:
+                                          WidgetStatePropertyAll(border)),
+                                ]))),
+                        AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: !kings
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: Row(children: [
+                                      for (final n in [4, 6]) ...[
+                                        if (n == 6) const SizedBox(width: 10),
+                                        Expanded(
+                                            child: Semantics(
+                                                selected: players == n,
+                                                child: OutlinedButton(
+                                                  style: OutlinedButton.styleFrom(
+                                                      backgroundColor: players == n
+                                                          ? theme
+                                                              .primaryBackgroundButton
+                                                          : Colors.transparent,
+                                                      foregroundColor: players == n
+                                                          ? theme
+                                                              .primaryTextButton
+                                                          : theme.cream,
+                                                      side: BorderSide(
+                                                          color: players == n
+                                                              ? theme.cream
+                                                              : border),
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 6),
+                                                      shape:
+                                                          RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          10))),
+                                                  onPressed: () => setState(
+                                                      () => players = n),
+                                                  child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                          '$n jugadores',
+                                                          style: const TextStyle(
+                                                              fontFamily:
+                                                                  AppFonts
+                                                                      .oswald,
+                                                              fontSize: 15))),
+                                                ))),
+                                      ]
+                                    ]))),
+                        const SizedBox(height: 24),
                         if (!kings || players != null)
                           PrimaryButton(
-                              text: kings ? 'Ir al reparto' : 'Comenzar',
+                              height: 50,
+                              fontSize: 17,
+                              text: kings ? 'Tirar reyes' : 'Comenzar partida',
                               onPressed: () {
                                 FocusScope.of(context).unfocus();
                                 if (kings) {
@@ -140,9 +244,27 @@ class _NewMatchDialogState extends State<NewMatchDialog> {
                                   start();
                                 }
                               }),
-                        TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text('Cancelar', style: label)),
                       ])));
   }
+}
+
+class _KingCards extends StatelessWidget {
+  const _KingCards();
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+      child: SizedBox(
+          width: 52,
+          height: 58,
+          child: Stack(alignment: Alignment.center, children: [
+            for (final (suit, offset, angle) in [
+              ('espada', -8.0, -.23),
+              ('oro', 8.0, .18)
+            ])
+              Transform.translate(
+                  offset: Offset(offset, 0),
+                  child: Transform.rotate(
+                      angle: angle,
+                      child: Image.asset('assets/images/cards/${suit}_12.png',
+                          width: 30))),
+          ])));
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:truco_pro/models/match_record.dart';
 import 'package:truco_pro/models/match_statistics.dart';
 import 'package:truco_pro/services/result_share_service.dart';
+import 'package:truco_pro/theme/app_theme.dart';
 import 'package:truco_pro/widgets/match_summary.dart';
 
 void main() {
@@ -39,6 +40,41 @@ void main() {
                         ellosTotal: us ? b : a)
                 ]);
       if (us) {
+        final longNames = MatchRecord.fromJson({
+          ...record.toJson(),
+          'nosotrosName': 'Los reyes del barrio',
+          'ellosName': 'Los del otro equipo'
+        });
+        for (final theme in TrucoTheme.allThemes) {
+          await tester.pumpWidget(MaterialApp(
+              home: Scaffold(
+                  body: SizedBox(
+                      width: 220,
+                      height: 240,
+                      child: MatchSummary(
+                          panel: MatchPanel.chart,
+                          theme: theme,
+                          record: longNames,
+                          text: theme.cream,
+                          muted: Colors.grey,
+                          accent: theme.accentColor)))));
+          final chart = find.descendant(
+              of: find.byType(MatchSummary),
+              matching: find.byType(GestureDetector));
+          final center = tester.getCenter(chart);
+          await tester.tapAt(center);
+          await tester.pump();
+          expect(find.text('12:00 · 22 – 8'), findsOneWidget);
+          await tester.dragFrom(center, const Offset(-108, 0));
+          await tester.pump();
+          expect(find.text('Inicio · 0 – 0'), findsOneWidget);
+          await tester.dragFrom(center, const Offset(108, 0));
+          await tester.pump();
+          expect(find.text('24:00 · 30 – 27'), findsOneWidget);
+          await tester.tapAt(center + const Offset(108, 0));
+          await tester.pump();
+          expect(find.text('Evolución de la partida'), findsOneWidget);
+        }
         final stats = MatchStatistics(record);
         expect(stats.percentages, [33, 13, 54]);
         expect(stats.changes, 3);
