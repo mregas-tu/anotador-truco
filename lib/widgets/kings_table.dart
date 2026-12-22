@@ -35,7 +35,7 @@ class _KingsTableState extends State<KingsTable>
 
   bool fast = false;
   bool busy = false;
-  static const back = 'assets/images/cards/dorso.png';
+  static const back = 'assets/images/cards/dorso.webp';
 
   @override
   void dispose() {
@@ -55,7 +55,7 @@ class _KingsTableState extends State<KingsTable>
     });
     try {
       do {
-        final face = AssetImage('assets/images/cards/${game.topCard}.png');
+        final face = AssetImage('assets/images/cards/${game.topCard}.webp');
         await precacheImage(face, context);
         if (!mounted) return;
         final score = context.read<ScoreProvider>();
@@ -155,7 +155,7 @@ class _KingsTableState extends State<KingsTable>
                                     child: card(
                                         t < .5
                                             ? back
-                                            : 'assets/images/cards/${game.topCard}.png',
+                                            : 'assets/images/cards/${game.topCard}.webp',
                                         w)))));
                   }),
           ] else
@@ -179,7 +179,7 @@ class _KingsTableState extends State<KingsTable>
         height: w * 1.52,
         child: Stack(clipBehavior: Clip.none, children: [
           if (game.cards[i] != null)
-            card('assets/images/cards/${game.cards[i]}.png', w),
+            card('assets/images/cards/${game.cards[i]}.webp', w),
           Positioned.fill(
               child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -242,7 +242,7 @@ class _KingsTableState extends State<KingsTable>
         result(widget.secondName, false),
         const SizedBox(height: 12),
         PrimaryButton(
-            text: 'Comenzar',
+            text: 'Comenzar partida',
             width: double.infinity,
             onPressed: widget.onStart),
       ] else ...[

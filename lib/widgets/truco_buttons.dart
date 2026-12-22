@@ -7,7 +7,7 @@ import '../providers/score_provider.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final double? width;
   final double height;
   final String? iconAsset;
@@ -33,6 +33,10 @@ class PrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.primaryBackgroundButton,
+          disabledBackgroundColor:
+              theme.primaryBackgroundButton.withValues(alpha: .4),
+          disabledForegroundColor:
+              theme.primaryTextButton.withValues(alpha: .55),
           foregroundColor: theme.primaryTextButton,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 16),

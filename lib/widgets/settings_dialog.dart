@@ -20,6 +20,7 @@ import '../providers/score_provider.dart';
 import '../services/persistence_service.dart';
 import '../services/live_match_service.dart';
 import '../theme/app_theme.dart';
+import 'pica_pica_range.dart';
 import 'truco_buttons.dart';
 import 'bean_widget.dart';
 import 'game_dialogs.dart';
@@ -922,82 +923,14 @@ class _SettingsDialogContentState extends State<SettingsDialogContent> {
             // Range Slider with labels
             Opacity(
               opacity: scoreProvider.picaPicaEnabled ? 1.0 : 0.45,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "DESDE: ${scoreProvider.picaPicaStart}",
-                          style: TextStyle(
-                            fontFamily: AppFonts.caminito,
-                            fontSize: 14,
-                            color: scoreProvider.appTheme.cream,
-                          ),
-                        ),
-                        Text(
-                          "HASTA: ${scoreProvider.picaPicaEnd}",
-                          style: TextStyle(
-                            fontFamily: AppFonts.caminito,
-                            fontSize: 14,
-                            color: scoreProvider.appTheme.cream,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: scoreProvider.appTheme.cream,
-                      inactiveTrackColor:
-                          scoreProvider.appTheme.slate.withValues(alpha: 0.1),
-                      thumbColor: scoreProvider.appTheme.cream,
-                      overlayColor:
-                          scoreProvider.appTheme.cream.withValues(alpha: 0.1),
-                      rangeThumbShape: const RoundRangeSliderThumbShape(
-                          enabledThumbRadius: 8),
-                      activeTickMarkColor: scoreProvider.appTheme.cream,
-                      inactiveTickMarkColor: Colors.transparent,
-                    ),
-                    child: RangeSlider(
-                      values: RangeValues(
-                        scoreProvider.picaPicaStart.toDouble(),
-                        scoreProvider.picaPicaEnd.toDouble(),
-                      ),
-                      min: 0,
-                      max: scoreProvider.currentGameMode.totalPoints.toDouble(),
-                      divisions: scoreProvider.currentGameMode.totalPoints ~/ 5,
-                      onChanged: scoreProvider.picaPicaEnabled
-                          ? (RangeValues values) {
-                              int start = values.start.round();
-                              int end = values.end.round();
-
-                              // Enforce 5 point minimum difference
-                              if (end - start < 5) {
-                                if (start != scoreProvider.picaPicaStart) {
-                                  // Start was moved up
-                                  start = end - 5;
-                                } else {
-                                  // End was moved down
-                                  end = start + 5;
-                                }
-                              }
-
-                              if (start < 0) start = 0;
-                              if (end >
-                                  scoreProvider.currentGameMode.totalPoints) {
-                                end = scoreProvider.currentGameMode.totalPoints;
-                                if (end - start < 5) start = end - 5;
-                              }
-
-                              scoreProvider.setPicaPicaRange(start, end);
-                            }
-                          : null,
-                    ),
-                  ),
-                ],
+              child: PicaPicaRange(
+                theme: scoreProvider.appTheme,
+                maxPoints: scoreProvider.currentGameMode.totalPoints,
+                start: scoreProvider.picaPicaStart,
+                end: scoreProvider.picaPicaEnd,
+                onChanged: scoreProvider.picaPicaEnabled
+                    ? scoreProvider.setPicaPicaRange
+                    : null,
               ),
             ),
           ],
@@ -1070,7 +1003,7 @@ class _SettingsDialogContentState extends State<SettingsDialogContent> {
             child: Column(
               children: [
                 Image.asset(
-                  'assets/images/about.png',
+                  'assets/images/about.webp',
                   height: 200,
                   fit: BoxFit.contain,
                 ),
@@ -2101,111 +2034,111 @@ class _MoreScorekeeperApp {
 
 final List<Map<String, dynamic>> trucoCardHierarchy = [
   {
-    'assets': ['assets/images/cards/espada_1.png'],
-    'sign': 'assets/images/signs/1_espada_sign.png',
+    'assets': ['assets/images/cards/espada_1.webp'],
+    'sign': 'assets/images/signs/1_espada_sign.webp',
     'signName': 'Levantar cejas'
   },
   {
-    'assets': ['assets/images/cards/basto_1.png'],
-    'sign': 'assets/images/signs/1_basto_sign.png',
+    'assets': ['assets/images/cards/basto_1.webp'],
+    'sign': 'assets/images/signs/1_basto_sign.webp',
     'signName': 'Guiñar un ojo'
   },
   {
-    'assets': ['assets/images/cards/espada_7.png'],
-    'sign': 'assets/images/signs/7_espada_sign.png',
+    'assets': ['assets/images/cards/espada_7.webp'],
+    'sign': 'assets/images/signs/7_espada_sign.webp',
     'signName': 'Boca a la derecha'
   },
   {
-    'assets': ['assets/images/cards/oro_7.png'],
-    'sign': 'assets/images/signs/7_oro_sign.png',
+    'assets': ['assets/images/cards/oro_7.webp'],
+    'sign': 'assets/images/signs/7_oro_sign.webp',
     'signName': 'Boca a la izquierda'
   },
   {
     'assets': [
-      'assets/images/cards/oro_3.png',
-      'assets/images/cards/copa_3.png',
-      'assets/images/cards/espada_3.png',
-      'assets/images/cards/basto_3.png'
+      'assets/images/cards/oro_3.webp',
+      'assets/images/cards/copa_3.webp',
+      'assets/images/cards/espada_3.webp',
+      'assets/images/cards/basto_3.webp'
     ],
-    'sign': 'assets/images/signs/3_sign.png',
+    'sign': 'assets/images/signs/3_sign.webp',
     'signName': 'Morder el labio'
   },
   {
     'assets': [
-      'assets/images/cards/oro_2.png',
-      'assets/images/cards/copa_2.png',
-      'assets/images/cards/espada_2.png',
-      'assets/images/cards/basto_2.png'
+      'assets/images/cards/oro_2.webp',
+      'assets/images/cards/copa_2.webp',
+      'assets/images/cards/espada_2.webp',
+      'assets/images/cards/basto_2.webp'
     ],
-    'sign': 'assets/images/signs/2_sign.png',
+    'sign': 'assets/images/signs/2_sign.webp',
     'signName': 'Hacer pico / beso'
   },
   {
     'assets': [
-      'assets/images/cards/oro_1.png',
-      'assets/images/cards/copa_1.png'
+      'assets/images/cards/oro_1.webp',
+      'assets/images/cards/copa_1.webp'
     ],
-    'sign': 'assets/images/signs/1_sign.png',
+    'sign': 'assets/images/signs/1_sign.webp',
     'signName': 'Abrir la boca'
   },
   {
     'assets': [
-      'assets/images/cards/oro_12.png',
-      'assets/images/cards/copa_12.png',
-      'assets/images/cards/espada_12.png',
-      'assets/images/cards/basto_12.png'
+      'assets/images/cards/oro_12.webp',
+      'assets/images/cards/copa_12.webp',
+      'assets/images/cards/espada_12.webp',
+      'assets/images/cards/basto_12.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/oro_11.png',
-      'assets/images/cards/copa_11.png',
-      'assets/images/cards/espada_11.png',
-      'assets/images/cards/basto_11.png'
+      'assets/images/cards/oro_11.webp',
+      'assets/images/cards/copa_11.webp',
+      'assets/images/cards/espada_11.webp',
+      'assets/images/cards/basto_11.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/oro_10.png',
-      'assets/images/cards/copa_10.png',
-      'assets/images/cards/espada_10.png',
-      'assets/images/cards/basto_10.png'
+      'assets/images/cards/oro_10.webp',
+      'assets/images/cards/copa_10.webp',
+      'assets/images/cards/espada_10.webp',
+      'assets/images/cards/basto_10.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/copa_7.png',
-      'assets/images/cards/basto_7.png'
+      'assets/images/cards/copa_7.webp',
+      'assets/images/cards/basto_7.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/oro_6.png',
-      'assets/images/cards/copa_6.png',
-      'assets/images/cards/espada_6.png',
-      'assets/images/cards/basto_6.png'
+      'assets/images/cards/oro_6.webp',
+      'assets/images/cards/copa_6.webp',
+      'assets/images/cards/espada_6.webp',
+      'assets/images/cards/basto_6.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/oro_5.png',
-      'assets/images/cards/copa_5.png',
-      'assets/images/cards/espada_5.png',
-      'assets/images/cards/basto_5.png'
+      'assets/images/cards/oro_5.webp',
+      'assets/images/cards/copa_5.webp',
+      'assets/images/cards/espada_5.webp',
+      'assets/images/cards/basto_5.webp'
     ],
     'sign': null
   },
   {
     'assets': [
-      'assets/images/cards/oro_4.png',
-      'assets/images/cards/copa_4.png',
-      'assets/images/cards/espada_4.png',
-      'assets/images/cards/basto_4.png'
+      'assets/images/cards/oro_4.webp',
+      'assets/images/cards/copa_4.webp',
+      'assets/images/cards/espada_4.webp',
+      'assets/images/cards/basto_4.webp'
     ],
     'sign': null
   },

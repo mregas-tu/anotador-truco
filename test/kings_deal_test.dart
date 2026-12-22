@@ -99,12 +99,30 @@ void main() {
             .map((field) => field.controller!.text),
         ['Nosotros', 'Ellos']);
     expect(find.byIcon(Icons.edit_outlined), findsNWidgets(2));
+    final slider = find.byType(RangeSlider);
+    expect(slider, findsNothing);
+    await tap('Pica Pica');
+    final range = tester.widget<Text>(find.text('·  5 malas a 5 buenas'));
+    expect(range.style?.color, score.appTheme.cream.withValues(alpha: .85));
+    tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(5, 15));
+    await tester.pump();
+    expect(find.text('·  5 malas a 15 malas'), findsOneWidget);
+    tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(10, 25));
+    await tester.pump();
+    expect(find.text('·  10 malas a 10 buenas'), findsOneWidget);
     await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
     expect(result, isNull);
+    expect(score.picaPicaEnabled, isFalse);
     expect(score.ellosName, 'ANTERIOR');
     await tap('Abrir');
+    await tap('Pica Pica');
+    expect(tester.widget<RangeSlider>(slider).values, const RangeValues(5, 20));
+    tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(10, 25));
+    await tester.pump();
     await tap('COMENZAR PARTIDA');
+    expect((score.picaPicaStart, score.picaPicaEnd), (10, 25));
+    expect(score.picaPicaEnabled, isTrue);
     expect(result, (nosotros: 'NOSOTROS', ellos: 'ELLOS'));
     await tap('Abrir');
     final firstField = find.byType(TextField).first;
@@ -113,8 +131,15 @@ void main() {
     expect(tester.widget<TextField>(firstField).controller!.selection,
         const TextSelection(baseOffset: 0, extentOffset: 8));
     await tester.enterText(firstField, ' los pibes ');
+    await tap('Pica Pica');
+    expect(slider, findsNothing);
     await tap('Tirar reyes');
-    expect(find.text('TIRAR REYES'), findsNothing);
+    expect(
+        tester
+            .widget<ElevatedButton>(
+                find.widgetWithText(ElevatedButton, 'TIRAR REYES'))
+            .onPressed,
+        isNull);
     await tap('4 jugadores');
     await tap('TIRAR REYES');
     expect(find.text('4'), findsOneWidget);
@@ -129,7 +154,7 @@ void main() {
         for (final suit in ['espada', 'oro', 'basto', 'copa'])
           for (final rank in [1, 2, 3, 4, 5, 6, 7, 10, 11, 12])
             precacheImage(
-                AssetImage('assets/images/cards/${suit}_$rank.png'), context)
+                AssetImage('assets/images/cards/${suit}_$rank.webp'), context)
       ]);
     });
     score.setMuted(true);
@@ -143,7 +168,7 @@ void main() {
         find.byWidgetPredicate((w) =>
             w is Image &&
             w.image is AssetImage &&
-            !(w.image as AssetImage).assetName.endsWith('dorso.png')),
+            !(w.image as AssetImage).assetName.endsWith('dorso.webp')),
         findsNWidgets(2));
     expect(sounds, hasLength(1));
     await tester.tap(find.bySemanticsLabel('Repartir una carta'));
@@ -152,7 +177,8 @@ void main() {
     expect(find.text('Equipos definidos'), findsOneWidget);
     expect(sounds.length, greaterThanOrEqualTo(2));
     expect(find.text('LOS PIBES'), findsOneWidget);
-    await tap('COMENZAR');
+    await tap('COMENZAR PARTIDA');
+    expect(score.picaPicaEnabled, isFalse);
     expect(result, (nosotros: 'LOS PIBES', ellos: 'ELLOS'));
     score.setMuted(true);
     final reset = score.triggerReset(names: result);

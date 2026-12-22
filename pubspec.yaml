@@ -31,10 +31,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  flutter_animate: ^4.5.2
   provider: ^6.1.5+1
   flutter_svg: ^2.2.4
   audioplayers: ^6.1.0
@@ -103,7 +99,7 @@ flutter:
     - assets/images/themes/thumbnails/
     - assets/images/restart.svg
     - assets/images/settings.svg
-    - assets/images/hand.svg
+    - assets/images/hand.webp
     - assets/sounds/stick.wav
     - assets/sounds/pack.wav
     - assets/sounds/bean.wav
@@ -113,11 +109,11 @@ flutter:
     - assets/sounds/card_deal.wav
     - assets/images/share_icon.svg
     - assets/images/undo_icon.svg
-    - assets/images/plate.svg
-    - assets/images/about.png
+    - assets/images/plate.webp
+    - assets/images/about.webp
     - assets/images/add.svg
     - assets/images/subtract.svg
-    - assets/images/markwatter.png
+    - assets/images/markwatter.webp
     - assets/images/menu_icons/
     - assets/images/cards/
     - assets/images/signs/

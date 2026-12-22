@@ -355,10 +355,10 @@ class _MatchstickBoxWood extends StatelessWidget {
       height: 140,
       child: Stack(
         children: [
-          // La caja SVG completa al fondo
+          // La caja completa al fondo
           Positioned.fill(
-            child: SvgPicture.asset(
-              'assets/images/themes/wood_matchbox.svg',
+            child: Image.asset(
+              'assets/images/themes/wood_matchbox.webp',
               fit: BoxFit.contain,
             ),
           ),
@@ -404,12 +404,12 @@ class _MatchstickBoxPlate extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // The Plate SVG explicitly sized to leave top/bottom margins
+          // The Plate explicitly sized to leave top/bottom margins
           SizedBox(
             width: 260,
             height: 120,
-            child: SvgPicture.asset(
-              'assets/images/plate.svg',
+            child: Image.asset(
+              'assets/images/plate.webp',
               fit: BoxFit.contain,
             ),
           ),

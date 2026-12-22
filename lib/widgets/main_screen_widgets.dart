@@ -188,8 +188,8 @@ class GhostHandOverlay extends StatelessWidget {
               scale: scale,
               child: Transform.rotate(
                 angle: -0.2,
-                child: SvgPicture.asset(
-                  'assets/images/hand.svg',
+                child: Image.asset(
+                  'assets/images/hand.webp',
                   height: 100,
                 ),
               ),

@@ -18,7 +18,7 @@ class ForceUpdateScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset(
-              'assets/images/about.png',
+              'assets/images/about.webp',
               width: 250,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Icon(

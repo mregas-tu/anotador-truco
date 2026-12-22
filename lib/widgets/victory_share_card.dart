@@ -128,7 +128,7 @@ class VictoryShareCard extends StatelessWidget {
 
 class TrucoShareFrame extends StatelessWidget {
   static const size = Size(400, 550);
-  static const watermark = AssetImage('assets/images/markwatter.png');
+  static const watermark = AssetImage('assets/images/markwatter.webp');
   final String subtitle, tagline;
   final String? dateLabel;
   final Widget child;
